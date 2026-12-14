@@ -128,7 +128,6 @@ class ALFWorld(Task):
         return " AVAILABLE ACTIONS: " + actions + "\n"
 
     def alfworld_run(self, session: Session, env):
-        finish_reason = SampleStatus.COMPLETED
         # env init
         ob, info = self.env.reset_env(env)
         ob = '\n'.join(ob[0].split('\n\n')[1:])
@@ -154,7 +153,6 @@ class ALFWorld(Task):
                 tool_calls.extend(message.get('tool_calls', []) or [])
 
             if not tool_calls:
-                finish_reason = SampleStatus.AGENT_VALIDATION_FAILED
                 session.inject(ChatCompletionUserMessageParam(
                     role='user',
                     content='No executable tool calls found. Please call a tool instead'
@@ -173,7 +171,6 @@ class ALFWorld(Task):
                 output = arguments[0]
                 action = process_action(output, admissible_commands)
             except:
-                finish_reason = SampleStatus.AGENT_INVALID_ACTION
                 session.inject(ChatCompletionUserMessageParam(
                     role='user',
                     content='No valid tool calls found. Please call a tool instead.'
@@ -213,7 +210,7 @@ class ALFWorld(Task):
                     return 0, log_info, SampleStatus.AGENT_INVALID_ACTION
 
             if done:
-                return reward, log_info, finish_reason
+                return reward, log_info, SampleStatus.COMPLETED
         else:
             finish_reason = SampleStatus.TASK_LIMIT_REACHED
             final_reward = 0
