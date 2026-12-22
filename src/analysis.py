@@ -5,6 +5,7 @@ import os
 import re
 import time
 from collections import OrderedDict
+from pathlib import Path
 
 import yaml
 
@@ -65,9 +66,7 @@ def analyze_output(config: str, output: str, since_timestamp: float):
     assert "definition" in config, "definition not found in config"
     assert "agent" in config["definition"], "agent not found in config.definition"
     assert "task" in config["definition"], "task not found in config.definition"
-    agents = set(config["definition"]["agent"].keys()).intersection(
-        set(MODEL_MAP.keys())
-    )
+    agents = set(config["definition"]["agent"])
     tasks = list(config["definition"]["task"].keys())
 
     print(
@@ -87,11 +86,9 @@ def analyze_output(config: str, output: str, since_timestamp: float):
             # get full path of root
             root = os.path.abspath(root)
             # get agent and task name
-            pattern = root.split("/")
-            if len(pattern) < 2:
-                continue
-            agent = pattern[-2]
-            task = pattern[-1]
+            task_path = Path(root)
+            agent = task_path.parent.name
+            task = task_path.name
             ct = os.path.getmtime(os.path.join(root, "overall.json"))
             if agent not in agents:
                 continue
@@ -99,7 +96,9 @@ def analyze_output(config: str, output: str, since_timestamp: float):
                 continue
             elif ct < since_timestamp:
                 continue
-            agent = MODEL_MAP[agent]
+            alias = MODEL_MAP.get(agent, agent)
+            if alias not in agents:
+                agent = alias
             if agent in overall_dict and task in overall_dict[agent]:
                 # get time
                 if ct < overall_dict[agent][task]["time"]:
